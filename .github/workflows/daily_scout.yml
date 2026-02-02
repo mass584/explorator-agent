@@ -1,0 +1,76 @@
+# Explorator-agent Daily Scout Workflow
+# 毎日 JST 8:00 (UTC 23:00) に実行される偵察任務
+
+name: Daily Scout
+
+on:
+  schedule:
+    # JST 8:00 = UTC 23:00 (前日)
+    - cron: '0 23 * * *'
+
+  # 手動実行も可能
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run mode (no Slack notification)'
+        required: false
+        default: 'false'
+        type: boolean
+
+jobs:
+  scout:
+    name: Execute Scouting Mission
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Explorator Agent
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
+            python main.py --dry-run --verbose
+          else
+            python main.py --verbose
+          fi
+
+      - name: Upload history artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: history-json
+          path: history.json
+
+  # エラー時の通知（オプション）
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: scout
+    if: failure()
+
+    steps:
+      - name: Send failure notification
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -n "$SLACK_WEBHOOK_URL" ]; then
+            curl -X POST -H 'Content-type: application/json' \
+              --data '{"text":"⚠️ Explorator-agent の偵察任務が失敗しました。GitHub Actions ログを確認してください。"}' \
+              "$SLACK_WEBHOOK_URL"
+          fi

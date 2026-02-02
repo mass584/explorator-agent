@@ -1,0 +1,68 @@
+# Explorator-agent Configuration
+# ローマ帝国の斥候が監視する情報ソースの定義
+
+sectors:
+  # Sector A: PostgreSQL & Aurora
+  sector_a:
+    name: "PostgreSQL & Aurora"
+    priority: 1
+    sources:
+      - name: "AWS What's New"
+        type: rss
+        url: "https://aws.amazon.com/about-aws/whats-new/recent/feed/"
+        keywords:
+          - "Aurora"
+          - "PostgreSQL"
+          - "RDS"
+          - "Amazon Aurora"
+      - name: "PostgreSQL News"
+        type: rss
+        url: "https://www.postgresql.org/news.rss"
+        keywords: []  # PostgreSQL公式なのでキーワードフィルタ不要
+
+  # Sector B: Agent Workflow
+  sector_c:
+    name: "Agent Workflow"
+    priority: 3
+    sources:
+      - name: "LangChain"
+        type: github_releases
+        repo: "langchain-ai/langchain"
+        include_prerelease: false
+      - name: "LangGraph"
+        type: github_releases
+        repo: "langchain-ai/langgraph"
+        include_prerelease: false
+      - name: "LlamaIndex"
+        type: github_releases
+        repo: "run-llama/llama_index"
+        include_prerelease: false
+      - name: "AutoGen"
+        type: github_releases
+        repo: "microsoft/autogen"
+        include_prerelease: false
+      - name: "OpenAI Python SDK"
+        type: github_releases
+        repo: "openai/openai-python"
+        include_prerelease: false
+
+# LLM設定
+llm:
+  model: "gpt-4o-mini"
+  max_tokens: 1000
+  temperature: 0.3
+
+# Slack設定
+slack:
+  post_class_c: false
+
+# 収集設定
+collection:
+  lookback_hours: 24  # 過去24時間分を収集
+  max_items_per_source: 10  # ソースあたりの最大取得件数
+
+# 重要度の絵文字マッピング
+grade_emoji:
+  S: "🔴"  # Critical
+  A: "🟡"  # Normal
+  C: "⚪"  # Minor (配信対象外)
