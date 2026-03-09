@@ -1,0 +1,109 @@
+# Explorator-agent Configuration: LLM Model Releases
+# LLMモデルのリリース情報に特化した偵察設定
+
+sectors:
+  # Sector: LLM Model Releases (GitHub Releases)
+  sector_llm_releases:
+    name: "LLM Model Releases"
+    priority: 1
+    sources:
+      - name: "Ollama"
+        type: github_releases
+        repo: "ollama/ollama"
+        include_prerelease: false
+      - name: "vLLM"
+        type: github_releases
+        repo: "vllm-project/vllm"
+        include_prerelease: false
+      - name: "llama.cpp"
+        type: github_releases
+        repo: "ggml-org/llama.cpp"
+        include_prerelease: false
+      - name: "Hugging Face Transformers"
+        type: github_releases
+        repo: "huggingface/transformers"
+        include_prerelease: false
+      - name: "Llama Models"
+        type: github_releases
+        repo: "meta-llama/llama-models"
+        include_prerelease: false
+
+  # Sector: LLM Provider SDKs & Tools
+  sector_llm_sdks:
+    name: "LLM Provider SDKs"
+    priority: 2
+    sources:
+      - name: "OpenAI Python SDK"
+        type: github_releases
+        repo: "openai/openai-python"
+        include_prerelease: false
+      - name: "Anthropic Python SDK"
+        type: github_releases
+        repo: "anthropics/anthropic-sdk-python"
+        include_prerelease: false
+      - name: "Google GenAI SDK"
+        type: github_releases
+        repo: "googleapis/python-genai"
+        include_prerelease: false
+      - name: "Mistral Client"
+        type: github_releases
+        repo: "mistralai/client-python"
+        include_prerelease: false
+
+  # Sector: LLM News (RSS)
+  sector_llm_news:
+    name: "LLM News & Announcements"
+    priority: 1
+    sources:
+      - name: "OpenAI Blog"
+        type: rss
+        url: "https://openai.com/blog/rss.xml"
+        keywords:
+          - "model"
+          - "GPT"
+          - "release"
+          - "API"
+          - "o1"
+          - "o3"
+          - "o4"
+      - name: "Google AI Blog"
+        type: rss
+        url: "https://blog.google/technology/ai/rss/"
+        keywords:
+          - "Gemini"
+          - "Gemma"
+          - "model"
+          - "release"
+          - "PaLM"
+      - name: "Hugging Face Blog"
+        type: rss
+        url: "https://huggingface.co/blog/feed.xml"
+        keywords:
+          - "model"
+          - "release"
+          - "launch"
+          - "Llama"
+          - "Mistral"
+          - "Gemma"
+          - "open-weight"
+
+# LLM設定
+llm:
+  model: "gpt-4o-mini"
+  max_tokens: 1000
+  temperature: 0.3
+
+# Slack設定
+slack:
+  post_class_c: false
+
+# 収集設定
+collection:
+  lookback_hours: 24
+  max_items_per_source: 10
+
+# 重要度の絵文字マッピング
+grade_emoji:
+  S: "🔴"  # Critical - メジャーリリース、新モデルファミリー
+  A: "🟡"  # Normal - マイナーアップデート、SDK更新
+  C: "⚪"  # Minor - パッチ修正、ドキュメント更新
