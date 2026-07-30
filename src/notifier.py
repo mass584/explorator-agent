@@ -121,7 +121,7 @@ def build_slack_blocks(
 
         # セクター変更時にヘッダーを追加
         if sector_id != current_sector:
-            sector_name = get_sector_display_name(sector_id)
+            sector_name = get_sector_display_name(sector_id, config)
             blocks.append({
                 "type": "section",
                 "text": {
@@ -165,14 +165,10 @@ def build_slack_blocks(
     return blocks
 
 
-def get_sector_display_name(sector_id: str) -> str:
-    """セクターIDから表示名を取得する"""
-    mapping = {
-        "sector_a": "Sector A: PostgreSQL & Aurora",
-        "sector_b": "Sector B: General DB & Case Studies",
-        "sector_c": "Sector C: Agent Workflow",
-    }
-    return mapping.get(sector_id, sector_id)
+def get_sector_display_name(sector_id: str, config: Config) -> str:
+    """設定からセクター表示名を取得する"""
+    sector = config.sectors.get(sector_id)
+    return sector.name if sector else sector_id
 
 
 def get_grade_label(grade: str) -> str:

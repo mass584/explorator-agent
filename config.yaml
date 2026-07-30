@@ -1,68 +1,143 @@
-# Explorator-agent Configuration
-# ローマ帝国の斥候が監視する情報ソースの定義
+# Explorator-agent: LLM/AIのモデル、開発者向け基盤、政策・経済を監視する設定
 
 sectors:
-  # Sector A: PostgreSQL & Aurora
-  sector_a:
-    name: "PostgreSQL & Aurora"
+  frontier_models:
+    name: "Frontier Models & AI Labs"
     priority: 1
     sources:
-      - name: "AWS What's New"
+      - name: "OpenAI News"
         type: rss
-        url: "https://aws.amazon.com/about-aws/whats-new/recent/feed/"
-        keywords:
-          - "Aurora"
-          - "PostgreSQL"
-          - "RDS"
-          - "Amazon Aurora"
-      - name: "PostgreSQL News"
-        type: rss
-        url: "https://www.postgresql.org/news.rss"
-        keywords: []  # PostgreSQL公式なのでキーワードフィルタ不要
+        url: "https://openai.com/news/rss.xml"
+        keywords: [GPT, model, API, reasoning, agent, safety, policy, partnership]
+      - name: "Anthropic Newsroom"
+        type: html_page
+        url: "https://www.anthropic.com/news"
+        url_prefix: "https://www.anthropic.com/news/"
+      - name: "Google DeepMind News"
+        type: html_page
+        url: "https://deepmind.google/blog/"
+        url_prefix: "https://deepmind.google/blog/"
+      - name: "AI at Meta"
+        type: html_page
+        url: "https://ai.meta.com/blog/"
+        url_prefix: "https://ai.meta.com/blog/"
+      - name: "Microsoft Research AI"
+        type: html_page
+        url: "https://www.microsoft.com/en-us/research/blog/"
+        url_prefix: "https://www.microsoft.com/en-us/research/blog/"
+        keywords: [AI, artificial intelligence, language model, agent, generative]
+      - name: "Mistral AI News"
+        type: html_page
+        url: "https://mistral.ai/news/"
+        url_prefix: "https://mistral.ai/news/"
+      - name: "Hugging Face Blog"
+        type: html_page
+        url: "https://huggingface.co/blog"
+        url_prefix: "https://huggingface.co/blog/"
 
-  # Sector B: Agent Workflow
-  sector_c:
-    name: "Agent Workflow"
-    priority: 3
+  developer_platforms:
+    name: "Developer Platforms, SDKs & Agents"
+    priority: 2
     sources:
-      - name: "LangChain"
-        type: github_releases
-        repo: "langchain-ai/langchain"
-        include_prerelease: false
-      - name: "LangGraph"
-        type: github_releases
-        repo: "langchain-ai/langgraph"
-        include_prerelease: false
-      - name: "LlamaIndex"
-        type: github_releases
-        repo: "run-llama/llama_index"
-        include_prerelease: false
-      - name: "AutoGen"
-        type: github_releases
-        repo: "microsoft/autogen"
-        include_prerelease: false
       - name: "OpenAI Python SDK"
         type: github_releases
         repo: "openai/openai-python"
-        include_prerelease: false
+      - name: "Anthropic Python SDK"
+        type: github_releases
+        repo: "anthropics/anthropic-sdk-python"
+      - name: "Google Gen AI SDK"
+        type: github_releases
+        repo: "googleapis/python-genai"
+      - name: "Claude Agent SDK"
+        type: github_releases
+        repo: "anthropics/claude-agent-sdk-python"
+      - name: "Model Context Protocol Python SDK"
+        type: github_releases
+        repo: "modelcontextprotocol/python-sdk"
+      - name: "LangChain"
+        type: github_releases
+        repo: "langchain-ai/langchain"
+      - name: "LangGraph"
+        type: github_releases
+        repo: "langchain-ai/langgraph"
+      - name: "LlamaIndex"
+        type: github_releases
+        repo: "run-llama/llama_index"
 
-# LLM設定
+  open_models_and_research:
+    name: "Open Models, Inference & Research"
+    priority: 3
+    sources:
+      - name: "Hugging Face Transformers"
+        type: github_releases
+        repo: "huggingface/transformers"
+      - name: "vLLM"
+        type: github_releases
+        repo: "vllm-project/vllm"
+      - name: "Ollama"
+        type: github_releases
+        repo: "ollama/ollama"
+      - name: "llama.cpp"
+        type: github_releases
+        repo: "ggml-org/llama.cpp"
+      - name: "Meta Llama Models"
+        type: github_releases
+        repo: "meta-llama/llama-models"
+      - name: "arXiv AI/ML/NLP"
+        type: rss
+        url: "https://export.arxiv.org/api/query?search_query=cat:cs.AI%20OR%20cat:cs.CL%20OR%20cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=50"
+        keywords: [language model, LLM, large language, reasoning, agent, multimodal, inference, evaluation]
+      - name: "NVIDIA Generative AI"
+        type: rss
+        url: "https://blogs.nvidia.com/blog/category/generative-ai/feed/"
+        keywords: [model, LLM, generative AI, inference, agent, GPU]
+      - name: "AWS Machine Learning Blog"
+        type: rss
+        url: "https://aws.amazon.com/blogs/machine-learning/feed/"
+        keywords: [foundation model, generative AI, LLM, Bedrock, agent, inference]
+
+  policy_economy_and_infrastructure:
+    name: "AI Policy, Economy & Infrastructure"
+    priority: 4
+    sources:
+      - name: "NIST News"
+        type: rss
+        url: "https://www.nist.gov/news-events/news/rss.xml"
+        keywords: [artificial intelligence, AI, machine learning, cybersecurity]
+      - name: "European Commission Press Corner"
+        type: rss
+        url: "https://ec.europa.eu/commission/presscorner/api/rss?language=en"
+        keywords: [artificial intelligence, AI, digital, technology, data]
+      - name: "U.S. Federal Register - AI"
+        type: rss
+        url: "https://www.federalregister.gov/api/v1/documents.rss?conditions%5Bterm%5D=artificial+intelligence"
+        keywords: [artificial intelligence, AI, machine learning, algorithm]
+      - name: "Google AI / Company News"
+        type: rss
+        url: "https://blog.google/feed/"
+        keywords: [Gemini, AI, artificial intelligence, model, agent, cloud]
+      - name: "AI Regulation & Policy Discovery"
+        type: rss
+        url: "https://news.google.com/rss/search?q=AI+regulation+OR+AI+policy&hl=en-US&gl=US&ceid=US:en"
+        keywords: [AI, artificial intelligence, regulation, policy, law, government]
+      - name: "AI Economy & Investment Discovery"
+        type: rss
+        url: "https://news.google.com/rss/search?q=AI+investment+OR+AI+earnings+OR+AI+chips&hl=en-US&gl=US&ceid=US:en"
+        keywords: [AI, artificial intelligence, investment, earnings, chip, semiconductor, funding]
+
 llm:
   model: "gpt-4o-mini"
-  max_tokens: 1000
-  temperature: 0.3
+  max_tokens: 1200
+  temperature: 0.2
 
-# Slack設定
 slack:
   post_class_c: false
 
-# 収集設定
 collection:
-  lookback_hours: 24  # 過去24時間分を収集
-  max_items_per_source: 10  # ソースあたりの最大取得件数
+  lookback_hours: 48
+  max_items_per_source: 15
 
-# 重要度の絵文字マッピング
 grade_emoji:
-  S: "🔴"  # Critical
-  A: "🟡"  # Normal
-  C: "⚪"  # Minor (配信対象外)
+  S: "🔴"
+  A: "🟡"
+  C: "⚪"
