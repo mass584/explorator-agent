@@ -16,6 +16,9 @@ logger = logging.getLogger(__name__)
 # 日本標準時
 JST = timezone(timedelta(hours=9))
 
+# Slack Block Kit の1メッセージあたりのブロック数上限
+SLACK_MAX_BLOCKS_PER_MESSAGE = 50
+
 
 def send_slack_notification(
     results: list[AnalysisResult],
@@ -42,24 +45,35 @@ def send_slack_notification(
     # メッセージブロックの構築
     blocks = build_slack_blocks(results, config)
 
-    payload = {
-        "blocks": blocks,
-        "unfurl_links": False,
-        "unfurl_media": False,
-    }
+    # Slackの1メッセージあたりのブロック数上限を超える場合は分割送信する
+    block_chunks = [
+        blocks[i:i + SLACK_MAX_BLOCKS_PER_MESSAGE]
+        for i in range(0, len(blocks), SLACK_MAX_BLOCKS_PER_MESSAGE)
+    ]
 
-    try:
-        response = requests.post(
-            config.slack.webhook_url,
-            json=payload,
-            timeout=30,
-        )
-        response.raise_for_status()
-        logger.info(f"Slack通知完了: {len(results)} 件の記事を配信")
-        return True
-    except requests.RequestException as e:
-        logger.error(f"Slack通知エラー: {e}")
-        return False
+    all_succeeded = True
+    for chunk in block_chunks:
+        payload = {
+            "blocks": chunk,
+            "unfurl_links": False,
+            "unfurl_media": False,
+        }
+
+        try:
+            response = requests.post(
+                config.slack.webhook_url,
+                json=payload,
+                timeout=30,
+            )
+            response.raise_for_status()
+        except requests.RequestException as e:
+            body = getattr(e.response, "text", "")
+            logger.error(f"Slack通知エラー: {e} (response body: {body})")
+            all_succeeded = False
+
+    if all_succeeded:
+        logger.info(f"Slack通知完了: {len(results)} 件の記事を配信 ({len(block_chunks)} メッセージに分割)")
+    return all_succeeded
 
 
 def build_slack_blocks(
@@ -254,5 +268,7 @@ def send_error_notification(
         )
         response.raise_for_status()
         return True
-    except requests.RequestException:
+    except requests.RequestException as e:
+        body = getattr(e.response, "text", "")
+        logger.error(f"Slackエラー通知の送信に失敗: {e} (response body: {body})")
         return False
