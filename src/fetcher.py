@@ -5,9 +5,11 @@ RSS フィードと GitHub Releases API からの情報収集を行う。
 
 import logging
 import re
+from html import unescape
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urljoin
 
 import feedparser
 import requests
@@ -60,6 +62,13 @@ def fetch_all_sources(config: Config) -> list[FetchedItem]:
                         cutoff_time=cutoff_time,
                         max_items=config.collection.max_items_per_source,
                     )
+                elif source.type == "html_page":
+                    fetched = fetch_html_page(
+                        source=source,
+                        sector_id=sector_id,
+                        cutoff_time=cutoff_time,
+                        max_items=config.collection.max_items_per_source,
+                    )
                 else:
                     logger.warning(f"Unknown source type: {source.type}")
                     fetched = []
@@ -69,7 +78,125 @@ def fetch_all_sources(config: Config) -> list[FetchedItem]:
             except Exception as e:
                 logger.error(f"  [{source.name}] 取得エラー: {e}")
 
+    unique_items: list[FetchedItem] = []
+    seen_urls: set[str] = set()
+    for item in items:
+        if not item.url or item.url in seen_urls:
+            continue
+        seen_urls.add(item.url)
+        unique_items.append(item)
+
+    if len(unique_items) != len(items):
+        logger.info(f"重複URLを除外: {len(items) - len(unique_items)} 件")
+    return unique_items
+
+
+def fetch_html_page(
+    source: Source,
+    sector_id: str,
+    cutoff_time: datetime,
+    max_items: int,
+) -> list[FetchedItem]:
+    """RSSを公開していない公式ニュース一覧から記事を取得する。
+
+    一覧ページ内の ``article`` ブロック、または記事URLに一致するリンクから
+    タイトルと公開日を抽出する。日付を確認できない項目は再配信防止のため除外する。
+    """
+    try:
+        response = requests.get(
+            source.url,
+            headers={"User-Agent": "Explorator-agent/1.0 (AI News Reader)"},
+            timeout=30,
+        )
+        response.raise_for_status()
+    except requests.RequestException as e:
+        logger.warning(f"HTML fetch error for {source.name}: {e}")
+        return []
+
+    html = response.text
+    candidates: list[tuple[str, str, str, str]] = []
+    article_blocks = re.findall(r"<article\b[^>]*>(.*?)</article>", html, re.I | re.S)
+    blocks = article_blocks or re.findall(r"<li\b[^>]*>(.*?)</li>", html, re.I | re.S)
+
+    for block in blocks:
+        candidates.extend(_extract_html_candidates(block, source))
+
+    # サイトによってはarticle/liを使わないため、ページ全体をリンク単位で補完する。
+    if not candidates:
+        for match in re.finditer(r"<a\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", html, re.I | re.S):
+            window = html[max(0, match.start() - 250): min(len(html), match.end() + 500)]
+            candidates.extend(_extract_html_candidates(window, source, match))
+
+    items: list[FetchedItem] = []
+    seen_urls: set[str] = set()
+    for title, url, content, date_text in candidates:
+        published = parse_feed_date({"published": date_text})
+        if published is None or published < cutoff_time:
+            continue
+        if url in seen_urls or not title or not url:
+            continue
+        if source.keywords and not matches_keywords(title, content, source.keywords):
+            continue
+
+        seen_urls.add(url)
+        items.append(FetchedItem(
+            source_name=source.name,
+            sector_id=sector_id,
+            title=title,
+            url=url,
+            content=content[:2000],
+            published_at=published,
+            raw_data={"source_type": "html_page"},
+        ))
+        if len(items) >= max_items:
+            break
+
     return items
+
+
+def _extract_html_candidates(
+    block: str,
+    source: Source,
+    anchor_match: re.Match[str] | None = None,
+) -> list[tuple[str, str, str, str]]:
+    """HTMLブロックから記事候補を抽出する。"""
+    if anchor_match is not None:
+        href, anchor_html = anchor_match.group(1), anchor_match.group(2)
+        matches = [(href, anchor_html)]
+    else:
+        matches = re.findall(r"<a\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", block, re.I | re.S)
+
+    candidates = []
+    for href, anchor_html in matches:
+        url = urljoin(source.url, unescape(href).strip())
+        if source.url_prefix and not url.startswith(source.url_prefix):
+            continue
+
+        title = strip_html_tags(unescape(anchor_html))
+        title = re.sub(r"\s+", " ", title).strip()
+        if len(title) < 8 or title.lower() in {"learn more", "read more", "more"}:
+            continue
+
+        date_text = _extract_date_text(block)
+        content = strip_html_tags(unescape(block))
+        candidates.append((title, url, content, date_text))
+    return candidates
+
+
+def _extract_date_text(text: str) -> str:
+    """HTML内のISO日付または英語表記の日付を返す。"""
+    iso_match = re.search(r"(?:datetime|datePublished|dateModified)?[\"'=:\s]+(20\d{2}-\d{2}-\d{2}(?:T[^\"'<> ]+)?)", text, re.I)
+    if iso_match:
+        return iso_match.group(1)
+
+    month_match = re.search(
+        r"\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+        r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|"
+        r"Dec(?:ember)?)\s+\d{1,2},?\s+20\d{2}\b",
+        strip_html_tags(text),
+        re.I,
+    )
+    return month_match.group(0) if month_match else ""
 
 
 def fetch_rss(
@@ -271,10 +398,22 @@ def try_parse_datetime(date_str: str) -> datetime | None:
     Returns:
         datetime | None: パースされた日時
     """
+    date_str = date_str.strip()
+    try:
+        iso_value = date_str.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(iso_value)
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        pass
+
     formats = [
         "%Y-%m-%dT%H:%M:%S%z",
         "%Y-%m-%dT%H:%M:%SZ",
         "%Y-%m-%d %H:%M:%S",
+        "%B %d, %Y",
+        "%b %d, %Y",
+        "%B %d %Y",
+        "%b %d %Y",
         "%a, %d %b %Y %H:%M:%S %z",
         "%a, %d %b %Y %H:%M:%S %Z",
     ]

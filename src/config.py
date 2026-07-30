@@ -15,9 +15,10 @@ import yaml
 class Source:
     """情報ソースの定義"""
     name: str
-    type: str  # "rss" or "github_releases"
+    type: str  # "rss", "github_releases", or "html_page"
     url: str = ""
     repo: str = ""
+    url_prefix: str = ""
     keywords: list[str] = field(default_factory=list)
     include_prerelease: bool = False
 
@@ -97,6 +98,7 @@ def load_config(config_path: str | Path | None = None) -> Config:
                 type=src.get("type", "rss"),
                 url=src.get("url", ""),
                 repo=src.get("repo", ""),
+                url_prefix=src.get("url_prefix", ""),
                 keywords=src.get("keywords", []),
                 include_prerelease=src.get("include_prerelease", False),
             ))

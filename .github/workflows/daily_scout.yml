@@ -1,12 +1,12 @@
 # Explorator-agent Daily Scout Workflow
-# 毎日 JST 8:00 (UTC 23:00) に実行される偵察任務
+# 毎日 JST 8:00 (UTC 23:00) に実行されるAI情報偵察任務
 
 name: Daily Scout
 
 on:
   schedule:
-    # JST 7:00 = UTC 22:00 (前日)
-    - cron: '0 22 * * *'
+    # JST 8:00 = UTC 23:00 (前日)
+    - cron: '0 23 * * *'
 
   # 手動実行も可能
   workflow_dispatch:
