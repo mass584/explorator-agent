@@ -4,9 +4,10 @@
 name: Daily Scout
 
 on:
-  schedule:
-    # JST 8:00 = UTC 23:00 (前日)
-    - cron: '0 23 * * *'
+  # スケジュール実行は一時停止中（手動実行のみ有効）
+  # - schedule:
+  #     # JST 8:00 = UTC 23:00 (前日)
+  #     - cron: '0 23 * * *'
 
   # 手動実行も可能
   workflow_dispatch:
